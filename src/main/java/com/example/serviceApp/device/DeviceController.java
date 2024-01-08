@@ -1,7 +1,7 @@
 package com.example.serviceApp.device;
 
 
-import com.example.serviceApp.device.dto.DeviceDto;
+import com.example.serviceApp.device.dto.DeviceDtoWithServices;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
@@ -14,12 +14,12 @@ import org.springframework.web.bind.annotation.*;
 public class DeviceController {
     private final DeviceService deviceService;
     @GetMapping("/serialNumber/{serialNumber}")
-    public DeviceDto findBySerialNumber(@PathVariable String serialNumber){
+    public DeviceDtoWithServices findBySerialNumber(@PathVariable String serialNumber){
      return deviceService.findBySerialNumber(serialNumber);
     }
 @PostMapping("/{customerId}")
-    public DeviceDto addDeviceToCustomer(@PathVariable Long customerId,@RequestBody DeviceDto deviceDto){
-      return   deviceService.addOrUpdateDeviceToCustomer(customerId,deviceDto);
+    public DeviceDtoWithServices addDeviceToCustomer(@PathVariable Long customerId, @RequestBody DeviceDtoWithServices deviceDtoWithServices){
+      return   deviceService.addOrUpdateDeviceToCustomer(customerId, deviceDtoWithServices);
     }
 
     @DeleteMapping("/{id}")//ok

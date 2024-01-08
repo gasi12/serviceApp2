@@ -2,11 +2,9 @@ package com.example.serviceApp.customer.Dto.devicedto;
 
 import com.example.serviceApp.customer.Customer;
 import com.example.serviceApp.device.Device;
-import com.example.serviceApp.device.dto.DeviceDto;
+import com.example.serviceApp.device.dto.DeviceDtoWithServices;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
@@ -47,22 +45,6 @@ public class CustomerCreationDto2 implements Serializable {
 
     @Data
     @AllArgsConstructor
-    @Builder
-    @NoArgsConstructor
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    public static class DeviceCreationDto implements Serializable {
-        @JsonProperty(access = JsonProperty.Access.READ_ONLY)
-        private Long id;
-        @NotNull(message = "Device name is required.")
-        private String deviceName;
-        @NotNull(message = "Device serial number is required.")
-        private String deviceSerialNumber;
-        @NotNull(message = "Device type  is required.")
-        private Device.deviceType deviceType= null;
-
-    }
-    @Data
-    @AllArgsConstructor
     @NoArgsConstructor
     @Builder
     @JsonIgnoreProperties(ignoreUnknown = true)
@@ -73,5 +55,19 @@ public class CustomerCreationDto2 implements Serializable {
         private String description;
         @NotNull(message = "Price is required.")
         private Long price;
+    }
+    @Data
+    @AllArgsConstructor
+    @Builder
+    @NoArgsConstructor
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class DeviceCreationDto implements Serializable {
+        private Long id;
+        @NotNull
+        private String deviceName;
+        @NotNull
+        private String deviceSerialNumber;
+        @NotNull
+        private Device.deviceType deviceType;
     }
 }

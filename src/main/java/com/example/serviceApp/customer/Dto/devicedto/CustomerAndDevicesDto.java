@@ -2,6 +2,7 @@ package com.example.serviceApp.customer.Dto.devicedto;
 
 import com.example.serviceApp.customer.Customer;
 import com.example.serviceApp.device.Device;
+import com.example.serviceApp.device.dto.DeviceDto;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -26,18 +27,5 @@ public class CustomerAndDevicesDto implements Serializable {
     private Long phoneNumber;
     private List<DeviceDto> devices;
 
-    /**
-     * DTO for {@link com.example.serviceApp.device.Device}
-     */
-    @Data
-    @AllArgsConstructor
-    @NoArgsConstructor
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    public static class DeviceDto implements Serializable {
-        private Long id;
-        private String deviceName;
-        private String deviceSerialNumber;
-        private Device.deviceType deviceType;
 
-    }
 }

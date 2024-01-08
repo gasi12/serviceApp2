@@ -4,10 +4,11 @@ import com.example.serviceApp.EmailServiceImpl;
 import com.example.serviceApp.customer.Dto.devicedto.*;
 import com.example.serviceApp.device.Device;
 import com.example.serviceApp.device.DeviceRepository;
+import com.example.serviceApp.device.dto.DeviceDto;
+import com.example.serviceApp.device.dto.DeviceDtoWithServices;
 import com.example.serviceApp.security.User.User;
 import com.example.serviceApp.security.User.UserRepository;
 import com.example.serviceApp.serviceRequest.ServiceRequest;
-import com.example.serviceApp.serviceRequest.ServiceRequestAddDto;
 import com.example.serviceApp.serviceRequest.status.StatusHistory;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -17,7 +18,6 @@ import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -41,8 +41,8 @@ import java.util.Optional;
         public CustomerAndDevicesDto findCustomerById(Long id){
             log.info("before");
 Customer c = customerRepository.getCustomerByIdOrderById(id).orElseThrow();
-            List<CustomerAndDevicesDto.DeviceDto> deviceDtos = c.getDevices().stream()
-                    .map(device -> modelMapper.map(device, CustomerAndDevicesDto.DeviceDto.class))
+            List<DeviceDto> deviceDtos = c.getDevices().stream()
+                    .map(device -> modelMapper.map(device,DeviceDto.class))
                     .toList();
 
 return CustomerAndDevicesDto.builder()
@@ -58,8 +58,8 @@ return CustomerAndDevicesDto.builder()
     public CustomerAndDevicesDto findCustomerByPhoneNumber(Long phoneNumber){
         Customer c = customerRepository.getCustomerWithDevicesByPhoneNumber(phoneNumber).orElseThrow(()->
                 new IllegalArgumentException("Customer with number "+ phoneNumber+" not found"));
-        List<CustomerAndDevicesDto.DeviceDto> deviceDtos = c.getDevices().stream()
-                .map(device -> modelMapper.map(device, CustomerAndDevicesDto.DeviceDto.class))
+        List<DeviceDto> deviceDtos = c.getDevices().stream()
+                .map(device -> modelMapper.map(device, DeviceDto.class))
                 .toList();
 
         return CustomerAndDevicesDto.builder()
@@ -157,14 +157,8 @@ throw new IllegalArgumentException("Phone number taken");
                     ServiceRequest mappedRequest = serviceRequests.get(serviceRequests.size() - 1);
                     mapped.setServiceRequest(modelMapper.map(mappedRequest, CustomerCreationDto2.ServiceRequestCreationDto.class));
                 }
-
-
             }
-
-
         }
-
-
         return mapped;
     }
 
@@ -179,24 +173,26 @@ throw new IllegalArgumentException("Phone number taken");
 
     private void handleDevice(CustomerCreationDto2 customerDto, Customer handledCustomer) {
         log.info("select device");
-        Optional<Device> existingDevice = deviceRepository.getDeviceByDeviceSerialNumber(customerDto.getDevice().getDeviceSerialNumber());
+        Device existingDevice;
+        Optional<Device> optionalDevice = deviceRepository.getDeviceByDeviceSerialNumber(customerDto.getDevice().getDeviceSerialNumber());
+        existingDevice = optionalDevice.orElseGet(() -> buildDevice(modelMapper.map(customerDto.getDevice(), DeviceDto.class)));
 
-        if (customerDto.getServiceRequest() != null) {
-            handleServiceRequest(customerDto, handledCustomer, existingDevice);
-        } else {
-            addDeviceWithoutServiceRequest(customerDto, handledCustomer,existingDevice);
-        }
+            if (customerDto.getServiceRequest() != null) {
+                handleServiceRequest(customerDto, handledCustomer, existingDevice);
+            } else {
+                addDeviceWithoutServiceRequest(handledCustomer,existingDevice);
+            }
+
+
     }
 
-    private void handleServiceRequest(CustomerCreationDto2 customerDto, Customer handledCustomer, Optional<Device> existingDevice) {
+    private void handleServiceRequest(CustomerCreationDto2 customerDto, Customer handledCustomer, Device existingDevice) {
         log.info("handleservicerequest");
         ServiceRequest newService = createNewService(customerDto);
-        Device deviceToPersist;
-        deviceToPersist = existingDevice.orElseGet(() -> buildDevice(customerDto.getDevice()));
-        newService.setDevice(deviceToPersist);
-        deviceToPersist.getServiceRequestList().add(newService);
-        deviceToPersist.setCustomer(handledCustomer);
-        handledCustomer.getDevices().add(deviceToPersist);
+        newService.setDevice(existingDevice);
+        existingDevice.getServiceRequestList().add(newService);
+        existingDevice.setCustomer(handledCustomer);
+        handledCustomer.getDevices().add(existingDevice);
     }
 
     private ServiceRequest createNewService(CustomerCreationDto2 customerDto) {
@@ -217,15 +213,15 @@ throw new IllegalArgumentException("Phone number taken");
         return newService;
     }
 
-    private void addDeviceWithoutServiceRequest(CustomerCreationDto2 customerDto, Customer handledCustomer,Optional<Device> existingDevice) {
-        if (existingDevice.isEmpty()) {
-            Device deviceToPersist = buildDevice(customerDto.getDevice());
-            handledCustomer.getDevices().add(deviceToPersist);
-            deviceToPersist.setCustomer(handledCustomer);
-        }
+    private void addDeviceWithoutServiceRequest( Customer handledCustomer,Device existingDevice) {
+
+
+            handledCustomer.getDevices().add(existingDevice);
+            existingDevice.setCustomer(handledCustomer);
+
     }
 
-private Device buildDevice(CustomerCreationDto2.DeviceCreationDto deviceDto){
+private Device buildDevice(DeviceDto deviceDto){
 
     return Device.builder()
             .deviceName(deviceDto.getDeviceName())

@@ -2,7 +2,7 @@ package com.example.serviceApp.device;
 
 import com.example.serviceApp.customer.Customer;
 import com.example.serviceApp.customer.CustomerRepository;
-import com.example.serviceApp.device.dto.DeviceDto;
+import com.example.serviceApp.device.dto.DeviceDtoWithServices;
 import com.example.serviceApp.security.User.User;
 import com.example.serviceApp.security.User.UserRepository;
 import com.example.serviceApp.serviceRequest.ServiceRequest;
@@ -14,7 +14,6 @@ import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -29,19 +28,19 @@ public class DeviceService {
     private final ModelMapper modelMapper;
     private final CustomerRepository customerRepository;
     private final UserRepository userRepository;
-    public DeviceDto findBySerialNumber(String serialNumber){
+    public DeviceDtoWithServices findBySerialNumber(String serialNumber){
        return modelMapper.map(deviceRepository.getDeviceByDeviceSerialNumber(serialNumber)
-               .orElseThrow(()-> new IllegalArgumentException("no device found")),DeviceDto.class);
+               .orElseThrow(()-> new IllegalArgumentException("no device found")), DeviceDtoWithServices.class);
     }
-    public DeviceDto addDeviceToCustomer(Long customerId, DeviceDto deviceDto){
-        if(deviceRepository.existsByDeviceSerialNumber(deviceDto.getDeviceSerialNumber())){
-            throw new IllegalArgumentException("device with serial number "+deviceDto.getDeviceSerialNumber() + " exist");
+    public DeviceDtoWithServices addDeviceToCustomer(Long customerId, DeviceDtoWithServices deviceDtoWithServices){
+        if(deviceRepository.existsByDeviceSerialNumber(deviceDtoWithServices.getDeviceSerialNumber())){
+            throw new IllegalArgumentException("device with serial number "+ deviceDtoWithServices.getDeviceSerialNumber() + " exist");
         }else{
             Customer customer = customerRepository.findById(customerId)
                     .orElseThrow(() -> new IllegalArgumentException("Customer with ID " + customerId + " does not exist"));
             List<ServiceRequest> serviceRequestList = new ArrayList<>();
-            if(deviceDto.getServiceRequestList()!=null) {
-                 serviceRequestList = deviceDto.getServiceRequestList().stream().map((element) -> modelMapper.map(element, ServiceRequest.class)).toList();
+            if(deviceDtoWithServices.getServiceRequestList()!=null) {
+                 serviceRequestList = deviceDtoWithServices.getServiceRequestList().stream().map((element) -> modelMapper.map(element, ServiceRequest.class)).toList();
             }
             for(ServiceRequest s : serviceRequestList){
                 s.getStatusHistory().add(new StatusHistory(ServiceRequest.Status.PENDING,"Request created",s, LocalDateTime.now()));
@@ -49,37 +48,37 @@ public class DeviceService {
             }
 //            Device device = new Device(deviceDto.getDeviceName(), deviceDto.getDeviceSerialNumber(),serviceRequestList,customer);
             Device device= Device.builder()
-                    .deviceSerialNumber(deviceDto.getDeviceSerialNumber())
-                    .deviceName(deviceDto.getDeviceName())
+                    .deviceSerialNumber(deviceDtoWithServices.getDeviceSerialNumber())
+                    .deviceName(deviceDtoWithServices.getDeviceName())
                     .serviceRequestList(serviceRequestList)
-                    .deviceType(deviceDto.getDeviceType())
+                    .deviceType(deviceDtoWithServices.getDeviceType())
                     .customer(customer)
                     .build();
-            return modelMapper.map(deviceRepository.save(device), DeviceDto.class);
+            return modelMapper.map(deviceRepository.save(device), DeviceDtoWithServices.class);
         }
 
     }@CacheEvict(value = "services", allEntries = true)
-    public DeviceDto addOrUpdateDeviceToCustomer(Long customerId, DeviceDto deviceDto){
+    public DeviceDtoWithServices addOrUpdateDeviceToCustomer(Long customerId, DeviceDtoWithServices deviceDtoWithServices){
         Customer customer = customerRepository.findById(customerId)
                 .orElseThrow(() -> new IllegalArgumentException("Customer with ID " + customerId + " does not exist"));
         User u = userRepository.findByEmail(SecurityContextHolder.getContext().getAuthentication().getName()).orElseThrow(()->new IllegalArgumentException());
-        Optional<Device> optionalDevice = deviceRepository.findByDeviceSerialNumber(deviceDto.getDeviceSerialNumber());
+        Optional<Device> optionalDevice = deviceRepository.findByDeviceSerialNumber(deviceDtoWithServices.getDeviceSerialNumber());
         Device device;
                  if(optionalDevice.isPresent()){
                      device= optionalDevice.get();
                  }else {
                      device= Device.builder()
-                             .deviceSerialNumber(deviceDto.getDeviceSerialNumber())
-                             .deviceName(deviceDto.getDeviceName())
+                             .deviceSerialNumber(deviceDtoWithServices.getDeviceSerialNumber())
+                             .deviceName(deviceDtoWithServices.getDeviceName())
                              .serviceRequestList(new ArrayList<>())
-                             .deviceType(deviceDto.getDeviceType())
+                             .deviceType(deviceDtoWithServices.getDeviceType())
                              .build();
                  }
 
         device.setCustomer(customer);
 
-        if(deviceDto.getServiceRequestList() != null) {
-            List<ServiceRequest> serviceRequestList = deviceDto.getServiceRequestList().stream()
+        if(deviceDtoWithServices.getServiceRequestList() != null) {
+            List<ServiceRequest> serviceRequestList = deviceDtoWithServices.getServiceRequestList().stream()
                     .map((element) -> modelMapper.map(element, ServiceRequest.class))
                     .collect(Collectors.toList());
 
@@ -94,7 +93,7 @@ public class DeviceService {
             }
         }
 
-        return modelMapper.map(deviceRepository.save(device), DeviceDto.class);
+        return modelMapper.map(deviceRepository.save(device), DeviceDtoWithServices.class);
     }@CacheEvict(value = "services", allEntries = true)
     public void deleteById(Long id) {
         boolean exist = deviceRepository.existsById(id);
