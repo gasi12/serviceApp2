@@ -15,13 +15,18 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Service
 @Slf4j
@@ -30,34 +35,35 @@ import java.util.Optional;
     private final DeviceRepository deviceRepository;
 
     private final CustomerRepository customerRepository;
-        private final UserRepository userRepository;
-        private final ModelMapper modelMapper;
-        private final EmailServiceImpl emailService;
+    private final UserRepository userRepository;
+    private final ModelMapper modelMapper;
+    private final EmailServiceImpl emailService;
 
-        public void sendEmail(){
-            emailService.sendEmail("gussy1258@gmail.com","TO JEST MAIL Z APKI","Brawo");
-        }
+    public void sendEmail() {
+        emailService.sendEmail("gussy1258@gmail.com", "TO JEST MAIL Z APKI", "Brawo");
+    }
 
-        public CustomerAndDevicesDto findCustomerById(Long id){
-            log.info("before");
-Customer c = customerRepository.getCustomerByIdOrderById(id).orElseThrow();
-            List<DeviceDto> deviceDtos = c.getDevices().stream()
-                    .map(device -> modelMapper.map(device,DeviceDto.class))
-                    .toList();
+    public CustomerAndDevicesDto findCustomerById(Long id) {
+        log.info("before");
+        Customer c = customerRepository.getCustomerByIdOrderById(id).orElseThrow();
+        List<DeviceDto> deviceDtos = c.getDevices().stream()
+                .map(device -> modelMapper.map(device, DeviceDto.class))
+                .toList();
 
-return CustomerAndDevicesDto.builder()
-        .id(c.getId())
-        .firstName(c.getFirstName())
-        .lastName(c.getLastName())
-        .phoneNumber(c.getPhoneNumber())
-        .devices(deviceDtos)
-        .build();
+        return CustomerAndDevicesDto.builder()
+                .id(c.getId())
+                .firstName(c.getFirstName())
+                .lastName(c.getLastName())
+                .phoneNumber(c.getPhoneNumber())
+                .devices(deviceDtos)
+                .build();
 
 
     }
-    public CustomerAndDevicesDto findCustomerByPhoneNumber(Long phoneNumber){
-        Customer c = customerRepository.getCustomerWithDevicesByPhoneNumber(phoneNumber).orElseThrow(()->
-                new IllegalArgumentException("Customer with number "+ phoneNumber+" not found"));
+
+    public CustomerAndDevicesDto findCustomerByPhoneNumber(Long phoneNumber) {
+        Customer c = customerRepository.getCustomerWithDevicesByPhoneNumber(phoneNumber).orElseThrow(() ->
+                new IllegalArgumentException("Customer with number " + phoneNumber + " not found"));
         List<DeviceDto> deviceDtos = c.getDevices().stream()
                 .map(device -> modelMapper.map(device, DeviceDto.class))
                 .toList();
@@ -70,57 +76,65 @@ return CustomerAndDevicesDto.builder()
                 .devices(deviceDtos)
                 .build();
     }
-    public Customer findCustomerByIdWithDetails(Long id){
 
-        return customerRepository.findById(id).orElseThrow(()-> new IllegalArgumentException("user with id " + id +" not found"));
+    public Customer findCustomerByIdWithDetails(Long id) {
+//        return customerRepository.fetchCustomerWithDevicesAndServiceRequests(id).orElseThrow(() -> new IllegalArgumentException("user with id " + id + " not found"));
+        return customerRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("user with id " + id + " not found"));
     }
-    public List<CustomerInfoDto> findAllCustomers(){
+
+    public List<CustomerInfoDto> findAllCustomersPageable(Integer page, Integer size) {
+        Pageable pageable = PageRequest.of(page, size);
+        List<Customer> customers = customerRepository.findAllByIdNotNull(pageable);
+        List<CustomerInfoDto> customerDto = new ArrayList<>();
+        for (Customer c : customers) {
+            customerDto.add(modelMapper.map(c, CustomerInfoDto.class));
+        }
+        return customerDto;
+    }
+
+    public List<CustomerInfoDto> findAllCustomers() {
+
         List<Customer> customers = customerRepository.findAll();
         List<CustomerInfoDto> customerDto = new ArrayList<>();
-        for(Customer c:customers){
+        for (Customer c : customers) {
             customerDto.add(modelMapper.map(c, CustomerInfoDto.class));
         }
         return customerDto;
     }
 
 
-  public CustomerInfoDto editCustomerInfo(Long id,CustomerInfoDto customerInfoDto){
-    Customer customer = customerRepository.getCustomerById(id).orElseThrow();
-    if(!customerInfoDto.getPhoneNumber().equals(customer.getPhoneNumber())&&
-            customerRepository.getCustomerByPhoneNumber(customerInfoDto.getPhoneNumber()).isPresent()){
+    public CustomerInfoDto editCustomerInfo(Long id, CustomerInfoDto customerInfoDto) {
+        Customer customer = customerRepository.getCustomerById(id).orElseThrow();
+        if (!customerInfoDto.getPhoneNumber().equals(customer.getPhoneNumber()) &&
+                customerRepository.getCustomerByPhoneNumber(customerInfoDto.getPhoneNumber()).isPresent()) {
 
-throw new IllegalArgumentException("Phone number taken");
-  }else {
-        if(customerInfoDto.getPhoneNumber()!=null)
-            customer.setPhoneNumber(customerInfoDto.getPhoneNumber());
-        if(customerInfoDto.getFirstName()!=null)
-            customer.setFirstName(customerInfoDto.getFirstName());
-        if(customerInfoDto.getLastName()!=null)
-            customer.setLastName(customerInfoDto.getLastName());
-    }
-        return modelMapper.map(customerRepository.save(customer),CustomerInfoDto.class);
+            throw new IllegalArgumentException("Phone number taken");
+        } else {
+            if (customerInfoDto.getPhoneNumber() != null)
+                customer.setPhoneNumber(customerInfoDto.getPhoneNumber());
+            if (customerInfoDto.getFirstName() != null)
+                customer.setFirstName(customerInfoDto.getFirstName());
+            if (customerInfoDto.getLastName() != null)
+                customer.setLastName(customerInfoDto.getLastName());
         }
+        return modelMapper.map(customerRepository.save(customer), CustomerInfoDto.class);
+    }
 
 
-
-
-@Transactional
+    @Transactional
     public boolean deleteCustomerById(Long id) {
-        if(customerRepository.existsById(id)){
+        if (customerRepository.existsById(id)) {
             customerRepository.deleteById(id);
             return true;
-        }
-        else
+        } else
             return false;
     }
 
 
-
-
     @Transactional
     @CacheEvict(value = "services", allEntries = true)
-    public CustomerCreationDto2 createCustomer3ipol4(CustomerCreationDto2 customerDto){
-        if(customerDto.getDevice()!=null&&customerDto.getDevice().getDeviceType()==null){
+    public CustomerCreationDto2 createCustomer3ipol4(CustomerCreationDto2 customerDto) {
+        if (customerDto.getDevice() != null && customerDto.getDevice().getDeviceType() == null) {
             throw new IllegalArgumentException("device type needed");//todo enum validator nedded
         }
         log.info("Select creation customer");
@@ -129,7 +143,7 @@ throw new IllegalArgumentException("Phone number taken");
         if (customerDto.getDevice() != null) {
             handleDevice(customerDto, handledCustomer);
         }
-        Customer c= customerRepository.save(handledCustomer);
+        Customer c = customerRepository.save(handledCustomer);
         log.info("map customer");
         CustomerCreationDto2 mapped = CustomerCreationDto2
                 .builder()
@@ -141,19 +155,19 @@ throw new IllegalArgumentException("Phone number taken");
                         .lastName(c.getLastName())
                         .phoneNumber(c.getPhoneNumber()).build())
                 .build();
-        if (customerDto.getDevice()!=null) {
+        if (customerDto.getDevice() != null) {
             log.info("map device");
             String deviceSerialNumber = customerDto.getDevice().getDeviceSerialNumber();
             Device matchedDevice = c.getDevices().stream()
                     .filter(device -> device.getDeviceSerialNumber().equals(deviceSerialNumber))
                     .findFirst()
-                    .orElse(null);
+                    .orElseThrow();
 
             mapped.setDevice(modelMapper.map(matchedDevice, CustomerCreationDto2.DeviceCreationDto.class));
-            if(customerDto.getServiceRequest()!=null){
+            if (customerDto.getServiceRequest() != null) {
                 log.info("map sr");
-                List<ServiceRequest> serviceRequests = c.getDevices().get(0).getServiceRequestList();
-                if(serviceRequests.size()!=0){
+                List<ServiceRequest> serviceRequests = matchedDevice.getServiceRequestList();
+                if (!serviceRequests.isEmpty()) {
                     ServiceRequest mappedRequest = serviceRequests.get(serviceRequests.size() - 1);
                     mapped.setServiceRequest(modelMapper.map(mappedRequest, CustomerCreationDto2.ServiceRequestCreationDto.class));
                 }
@@ -161,6 +175,11 @@ throw new IllegalArgumentException("Phone number taken");
         }
         return mapped;
     }
+
+
+
+
+
 
     private Customer createNewCustomer(CustomerCreationDto2 customerDto) {
         Customer customer = new Customer();
@@ -230,4 +249,17 @@ private Device buildDevice(DeviceDto deviceDto){
             .serviceRequestList(new ArrayList<>())
             .build();
 }
+
+
+
+    public List<ServiceRequest> getServiceRequestsForCustomer() {
+        Long phoneNumber = Long.parseLong(SecurityContextHolder.getContext().getAuthentication().getName());
+        Customer customer = customerRepository.getCustomerByPhoneNumber(phoneNumber).orElseThrow(()->new IllegalArgumentException());
+
+        return customer.getDevices().stream()
+                .flatMap(device -> device.getServiceRequestList().stream())
+                .peek(serviceRequest -> serviceRequest.setStatusHistory(null)) // Set StatusHistory to null
+                .collect(Collectors.toList());
+    }
+
 }

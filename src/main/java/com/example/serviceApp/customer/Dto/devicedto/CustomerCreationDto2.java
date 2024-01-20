@@ -62,6 +62,7 @@ public class CustomerCreationDto2 implements Serializable {
     @NoArgsConstructor
     @JsonIgnoreProperties(ignoreUnknown = true)
     public static class DeviceCreationDto implements Serializable {
+        @JsonProperty(access = JsonProperty.Access.READ_ONLY)
         private Long id;
         @NotNull
         private String deviceName;

@@ -3,10 +3,17 @@ package com.example.serviceApp.serviceRequest;
 //import com.itextpdf.text.*;
 //import com.itextpdf.text.pdf.PdfWriter;
 
+import com.example.serviceApp.serviceRequest.newDtos.ServiceRequestDto;
 import com.example.serviceApp.serviceRequest.newDtos.ServiceRequestDtoAll;
 import com.example.serviceApp.serviceRequest.newDtos.ServiceRequestSummaryDto;
 import com.example.serviceApp.serviceRequest.status.dto.StatusHistoryDto;
+import com.itextpdf.text.*;
+import com.itextpdf.text.pdf.BarcodeQRCode;
+import com.itextpdf.text.pdf.PdfPCell;
+import com.itextpdf.text.pdf.PdfPTable;
+import com.itextpdf.text.pdf.PdfWriter;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -18,7 +25,8 @@ import org.springframework.cache.annotation.CachePut;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.web.bind.annotation.*;
 
-        import java.util.List;
+import java.io.IOException;
+import java.util.List;
         import java.util.concurrent.ConcurrentHashMap;
 
 @CrossOrigin(origins = "*")
@@ -37,39 +45,18 @@ public class ServiceRequestController {
 //        ObjectMapper objectMapper = new ObjectMapper();
 //        return objectMapper.writeValueAsString(userOrdersCache);
 //    }
-//    @GetMapping("/report")
-//    public void generateReport(HttpServletResponse response) throws DocumentException, IOException {
-//        // Retrieve data from database
-//        List<ServiceRequestDto> s = serviceRequestService.getServiceRequests();
-//
-//        // Create PDF document
-//        Document document = new Document();
-//        PdfWriter.getInstance(document, response.getOutputStream());
-//        document.open();
-//
-//        // Add report content to the PDF
-//        Font font = FontFactory.getFont("Arial", 12);
-//        font.setStyle(1);
-//        Paragraph header = new Paragraph("Report Title", font);
-//        header.setAlignment(Element.ALIGN_CENTER);
-//        document.add(header);
-//
-//        for (ServiceRequestDto d : s){
-//            Paragraph row = new Paragraph();
-//            row.add("Data: "+ d.toString());
-//            row.setSpacingAfter(10); // Adjust spacing between rows
-//            document.add(row);
-//        }
-//        BarcodeQRCode qrCode = new BarcodeQRCode("12/2023",100,100,null);
-//        document.add(qrCode.getImage());
-//
-//
-//        document.close();
-//        response.setStatus(200);
-//        response.setContentType("application/pdf");
-//        response.setHeader("Content-Disposition", "attachment; filename=report.pdf");
-//    }
-//
+    @GetMapping("/service/{id}/report")
+
+    public void getReport(HttpServletResponse response,@PathVariable Long id) {
+        try {
+            serviceRequestService.generateReport(response,id);
+        } catch (DocumentException | IOException e) {
+            e.printStackTrace();
+        }
+    }
+
+
+
 
     @PostMapping("/service/device/{deviceId}")
 

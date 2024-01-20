@@ -28,11 +28,11 @@ public class CustomerController {
 //    public Map<Long, List<String>> getCache(){
 //        return  userCache.asMap();
 //    }
-@Operation(summary = "do czatu, na razie olać")
-    @GetMapping("/generateticket")//todo postawic to w jakis madrzejszy controller, tu dziala ale jest burdel ale sam kontroelr działajet
-        public ChatTicket generateTicket() {
-        return new ChatTicket(TicketService.generateAndStoreTicket());
-    }
+//@Operation(summary = "do czatu, na razie olać")
+//    @GetMapping("/generateticket")//todo postawic to w jakis madrzejszy controller, tu dziala ale jest burdel ale sam kontroelr działajet
+//        public ChatTicket generateTicket() {
+//        return new ChatTicket(TicketService.generateAndStoreTicket());
+//    }
 //    @PostMapping("/mail")
 //    public void sendEmail(){
 //
@@ -63,11 +63,14 @@ public class CustomerController {
         return customerService.editCustomerInfo(id, customer);
     }
 
-
-
     @GetMapping("/customer/getall")//ok
     public List<CustomerInfoDto> findAllCustomers() {
         return customerService.findAllCustomers();
+    }
+
+    @GetMapping("/customer/getall/pageable")//ok
+    public List<CustomerInfoDto> findAllCustomers(@RequestParam(defaultValue = "0") Integer page, @RequestParam(defaultValue = "10") Integer pageSize) {
+        return customerService.findAllCustomersPageable(page, pageSize);
     }
     @DeleteMapping("/customer/{id}")
     public ResponseEntity deleteCustomer(@PathVariable Long id){
@@ -76,4 +79,17 @@ public class CustomerController {
         }
         else return ResponseEntity.badRequest().build();
     }
+
+    @Operation(summary = "beta, to stad zniknie")
+    @GetMapping("/customer/customer-service-requests")
+    public ResponseEntity<List<ServiceRequest>> getServiceRequestsForCustomer() {
+        // Extract phone number from JWT
+
+
+        // Delegate the business logic to the service layer
+        List<ServiceRequest> serviceRequests = customerService.getServiceRequestsForCustomer();
+
+        return ResponseEntity.ok(serviceRequests);
+    }
+
 }

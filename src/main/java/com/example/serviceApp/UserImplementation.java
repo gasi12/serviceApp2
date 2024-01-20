@@ -30,7 +30,7 @@ public abstract class UserImplementation implements UserDetails {
     private String password;
     @Enumerated(EnumType.STRING)
     private Role role = Role.CUSTOMER;
-    private Boolean passwordChangeRequired = false;//todo pamietac to na koncu dac na true
+    private Boolean passwordChangeRequired = true;//todo pamietac to na koncu dac na true
     private Boolean isPhoneNumberVerified = false;
 
     public UserImplementation(String firstname, String lastname, String password, Role role) {

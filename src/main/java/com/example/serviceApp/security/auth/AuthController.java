@@ -15,7 +15,9 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.web.bind.annotation.*;
 
 import java.io.IOException;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 @RequestMapping( "/auth")
@@ -37,9 +39,7 @@ public class AuthController {
     @PostMapping("/register/user")
     public AuthenticationResponse register(@RequestBody CustomerRegisterRequest request){
         AuthenticationResponse response = authService.register(request);
-
-
-       return response; // Return ok response with AuthenticationResponse
+       return response;
     }
 
     @PostMapping("/authenticate/user")
@@ -93,20 +93,18 @@ public class AuthController {
         return authService.refreshAuthentication(request);
     }
     @PostMapping("/register/customer")
-    public ResponseEntity<String> registerCustomer(@RequestBody AuthenticationRequest request)throws IOException, InterruptedException {
-        if (authService.registerCustomer(request)) {
-            return ResponseEntity.ok().body("User registered successfully");
-        } else {
-            return ResponseEntity.badRequest().body("Unable to register user");
-        }
+    public RegistrationResponse registerCustomer(@RequestBody CustomerPhoneNumberRequest request) throws IOException, InterruptedException {
+       return authService.registerCustomer(request);
     }
     @PostMapping("/register/customer/verify")
-    public ResponseEntity<String> verifyCustomerPhoneNumber(@RequestBody AuthenticationRequest request) throws IOException, InterruptedException{
+    public ResponseEntity<Map<String, String>> verifyCustomerPhoneNumber(@RequestBody AuthenticationRequest request) throws IOException, InterruptedException {
+        Map<String, String> response = new HashMap<>();
         if (authService.validateToken(request)) {
-            return ResponseEntity.ok().body("User verified successfully");
+            response.put("message", "User verified successfully");
+            return ResponseEntity.ok().body(response);
         } else {
-            return ResponseEntity.badRequest().body("Unable to verify");
+            response.put("message", "Unable to verify");
+            return ResponseEntity.badRequest().body(response);
         }
     }
-
 }

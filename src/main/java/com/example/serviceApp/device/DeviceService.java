@@ -2,15 +2,20 @@ package com.example.serviceApp.device;
 
 import com.example.serviceApp.customer.Customer;
 import com.example.serviceApp.customer.CustomerRepository;
+import com.example.serviceApp.customer.Dto.devicedto.CustomerInfoDto;
+import com.example.serviceApp.device.dto.DeviceDto;
 import com.example.serviceApp.device.dto.DeviceDtoWithServices;
 import com.example.serviceApp.security.User.User;
 import com.example.serviceApp.security.User.UserRepository;
 import com.example.serviceApp.serviceRequest.ServiceRequest;
 import com.example.serviceApp.serviceRequest.status.StatusHistory;
+import jakarta.persistence.criteria.CriteriaBuilder;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
@@ -106,5 +111,22 @@ public class DeviceService {
         } else {
             throw new IllegalArgumentException("Device doesn't exist");
         }
+    }
+    public List<DeviceDto> getAllDevices(){
+        List<Device> devices = deviceRepository.findAll();
+        List<DeviceDto> deviceDtos = new ArrayList<>();
+        for( Device d:devices){
+            deviceDtos.add(modelMapper.map(d, DeviceDto.class));
+        }
+        return deviceDtos;
+    }
+    public List<DeviceDto> getAllDevicesPageable(Integer page, Integer size){
+        Pageable pageable = PageRequest.of(page,size);
+        List<Device> devices = deviceRepository.findAllByIdNotNull(pageable);
+        List<DeviceDto> deviceDtos = new ArrayList<>();
+        for( Device d:devices){
+            deviceDtos.add(modelMapper.map(d, DeviceDto.class));
+        }
+        return deviceDtos;
     }
 }

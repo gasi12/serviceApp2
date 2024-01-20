@@ -44,7 +44,7 @@ public class SecurityConfig {
                 .requestMatchers("/customer/users/getall")
                 .permitAll()
                 .anyRequest()
-                //.permitAll()
+//                .permitAll()
                 .authenticated()//todo to wylacza jwt
                 .and()
                 .sessionManagement()

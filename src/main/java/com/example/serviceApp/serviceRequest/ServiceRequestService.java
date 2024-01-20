@@ -1,5 +1,6 @@
 package com.example.serviceApp.serviceRequest;
 
+import com.example.serviceApp.customer.Customer;
 import com.example.serviceApp.customer.CustomerRepository;
 import com.example.serviceApp.device.Device;
 import com.example.serviceApp.device.DeviceRepository;
@@ -10,6 +11,11 @@ import com.example.serviceApp.serviceRequest.newDtos.ServiceRequestDtoAll;
 import com.example.serviceApp.serviceRequest.newDtos.ServiceRequestSummaryDto;
 import com.example.serviceApp.serviceRequest.status.StatusHistory;
 import com.example.serviceApp.serviceRequest.status.dto.StatusHistoryDto;
+import com.itextpdf.text.*;
+import com.itextpdf.text.Font;
+import com.itextpdf.text.Image;
+import com.itextpdf.text.pdf.*;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
@@ -20,7 +26,10 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.web.bind.annotation.PathVariable;
 
+import java.awt.*;
+import java.io.IOException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -41,9 +50,22 @@ public class ServiceRequestService {
     private final UserRepository userRepository;
 
 
-    @Cacheable(value = "services", key = "#id")
+    @Cacheable(value = "services")
     public ServiceRequestDtoAll findByIdWithAllDetails(Long id){
+        Object securityContextObject = SecurityContextHolder.getContext().getAuthentication();
+
+
         ServiceRequest s = serviceRequestRepository.findWithDetailsById(id).orElseThrow(()-> new IllegalArgumentException("service not found"));
+        if (securityContextObject instanceof Customer) {
+            Long customerPhoneNumber = Long.parseLong(SecurityContextHolder.getContext().getAuthentication().getName());
+            Customer customer = customerRepository.getCustomerByPhoneNumber(customerPhoneNumber)
+                    .orElseThrow(() -> new IllegalArgumentException("Customer not found"));
+
+            // Correct the comparison using the equals() method
+            if (!customer.equals(s.getDevice().getCustomer())) {
+                throw new IllegalArgumentException("This service doesn't belong to you!");
+            }
+        }
         List<ServiceRequestDtoAll.StatusHistoryDtoAll> list = new ArrayList<>();
         for(StatusHistory status :s.getStatusHistory()){
            list.add(ServiceRequestDtoAll.StatusHistoryDtoAll.builder()
@@ -67,13 +89,13 @@ public class ServiceRequestService {
                     .build();
 //return modelMapper.map(serviceRequestRepository.findWithDetailsById(id).orElseThrow(()-> new IllegalArgumentException("service not found")), ServiceRequestDtoAll.class);//todo znowu to nie dziala aaaaaaaaaaaaaaaaaaaaaaaa
     }
-    @Cacheable(value = "services", key = "#page")
+    @Cacheable(value = "services", key = "{#page, #size}")
     public List<ServiceRequestSummaryDto> getServiceRequests(Integer page,Integer size) {
         Pageable pageable = PageRequest.of(page,size);
         List <ServiceRequest>allServices =  serviceRequestRepository.findByIdNotNullOrderByIdDesc(pageable);
         return mapToServiceRequestSummaryDtos(allServices);
     }
-    @Cacheable(value = "services", key = "#page")
+    @Cacheable(value = "services", key = "{#page, #size}")
     public List<ServiceRequestSummaryDto> getServiceRequestsByStatusNotFinished(Integer page,Integer size) {
         Pageable pageable = PageRequest.of(page,size);
         List <ServiceRequest>allServices =  serviceRequestRepository.findAllByLastStatusNotOrderByIdDesc(ServiceRequest.Status.FINISHED,pageable);
@@ -94,7 +116,7 @@ public class ServiceRequestService {
             throw new IllegalArgumentException("Service doesn't exist");
         }
     }
-    @Cacheable(value = "services", key = "#page")
+    @Cacheable(value = "services", key = "{#page, #size}")
     public List<ServiceRequestSummaryDto> findByStatus(Integer page, Integer size, ServiceRequest.Status status) {
         Pageable pageable = PageRequest.of(page,size);
         List <ServiceRequest>allServices =  serviceRequestRepository.findAllByLastStatusOrderByIdDesc(status,pageable);
@@ -148,6 +170,7 @@ public class ServiceRequestService {
         return modelMapper.map(serviceRequestRepository.save(editedRequest), ServiceRequestAddDto.class);
     }
     private List<ServiceRequestSummaryDto> mapToServiceRequestSummaryDtos(List<ServiceRequest> allServices) {
+
         return allServices.stream()
                 .map(s-> ServiceRequestSummaryDto
                         .builder()
@@ -160,14 +183,93 @@ public class ServiceRequestService {
                         .deviceName(s.getDevice().getDeviceName())
                         .deviceType(s.getDevice().getDeviceType())
                         .customerFirstName(s.getDevice().getCustomer().getFirstName())
-                        .customerLastName(s.getDevice().getCustomer().getFirstName())
+                        .customerLastName(s.getDevice().getCustomer().getLastName())
                         .customerPhoneNumber(s.getDevice().getCustomer().getPhoneNumber())
                         .customerId(s.getDevice().getCustomer().getId())
                         .userId(s.getUser().getId())
-
                         .build())
                 .collect(Collectors.toList());
     }
+
+    public void generateReport(HttpServletResponse response, Long id) throws DocumentException, IOException {
+
+        ServiceRequestDtoAll service = this.findByIdWithAllDetails(id);
+
+        // Create PDF document
+        Document document = new Document();
+        PdfWriter writer = PdfWriter.getInstance(document, response.getOutputStream());
+        document.open();
+
+        // Load custom font
+//        String fontPath = "src/main/resources/arialuni.ttf";
+//        BaseFont bf = BaseFont.createFont(fontPath, BaseFont.IDENTITY_H, BaseFont.EMBEDDED);
+
+        // Add report content to the PDF
+        Font font = new Font(Font.FontFamily.HELVETICA, 14, Font.BOLD);
+        Font whiteFont = new Font(Font.FontFamily.HELVETICA, 14, Font.BOLD);
+        whiteFont.setColor(BaseColor.WHITE);
+        Font bigFont = new Font(Font.FontFamily.HELVETICA, 24, Font.BOLD);
+        Paragraph header = new Paragraph("Report Title", bigFont);
+        header.setAlignment(Element.ALIGN_CENTER);
+        document.add(header);
+        header.setSpacingAfter(20);
+
+        PdfPTable table = new PdfPTable(2); // 2 columns
+        table.setWidthPercentage(90);
+        PdfPCell fullWidthCell = new PdfPCell(new Phrase("Full Width Row", whiteFont));
+        fullWidthCell.setColspan(2);
+        fullWidthCell.setPadding(5f);
+        fullWidthCell.setHorizontalAlignment(Element.ALIGN_CENTER);
+        fullWidthCell.setBackgroundColor(BaseColor.GRAY);
+
+        table.addCell(fullWidthCell);
+
+        table.setWidths(new int[]{67, 23}); // Set width ratio
+        PdfPCell cell1 = new PdfPCell();
+        PdfPCell cell2 = new PdfPCell();
+        table.setSpacingBefore(15);
+        Paragraph customerRow = new Paragraph();
+        customerRow.add(new Chunk("Customer: ", font));
+        customerRow.add(service.getCustomer().getFirstName()+" "+service.getCustomer().getLastName());
+        customerRow.setSpacingAfter(10);
+        cell1.addElement(customerRow);
+
+        Paragraph customerPhone = new Paragraph();
+        customerPhone.add(new Chunk("Phone number: ", font));
+        customerPhone.add(service.getCustomer().getPhoneNumber().toString());
+        customerPhone.setSpacingAfter(10);
+        cell1.addElement(customerPhone);
+
+        Paragraph serviceRow = new Paragraph();
+        serviceRow.add(new Chunk("Service: ", font));
+        serviceRow.add(service.getDescription());
+        serviceRow.setSpacingAfter(10);
+        cell1.addElement(serviceRow);
+
+        Paragraph row = new Paragraph();
+        row.add(new Chunk("Device: ", font));
+        row.add(service.getDevice().getDeviceType()+" "+service.getDevice().getDeviceName());
+        row.setSpacingAfter(10);
+        cell1.addElement(row);
+
+        BarcodeQRCode qrCode = new BarcodeQRCode(
+                "/services/service/"+service.getId()
+                ,150,150,null);
+        Image qrCodeImage = qrCode.getImage();
+        cell2.addElement(qrCodeImage);
+
+        table.addCell(cell1);
+        table.addCell(cell2);
+        document.add(table);
+
+        document.close();
+        response.setStatus(200);
+        response.setContentType("application/pdf");
+        response.setHeader("Content-Disposition", "attachment; filename=report.pdf");
+    }
+
+
+
 //
 //    //todo przeniesc to do analityki czy cos
 //

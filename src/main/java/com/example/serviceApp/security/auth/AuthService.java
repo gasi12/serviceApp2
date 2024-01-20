@@ -14,6 +14,7 @@ import com.example.serviceApp.security.twilio.TwilioService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.java.Log;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.math.NumberUtils;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -176,7 +177,7 @@ log.info(email);
             String oldPassword = request.getOldPassword();
             String newPassword = request.getNewPassword();
 
-            if (passwordEncoder.matches(oldPassword, customer.getPassword())) {
+            if (passwordEncoder.matches(oldPassword, customer.getPassword())||oldPassword == null|| oldPassword.isBlank()) {
                 String encodedPassword = passwordEncoder.encode(newPassword);
                 customer.setPassword(encodedPassword);
                 return customerRepository.save(customer);
@@ -198,23 +199,35 @@ log.info(email);
 
         if (twilioService.validateToken(request.getUsername(),request.getPassword())) {
             customer.setIsPhoneNumberVerified(true);
+            customerRepository.save(customer);
             log.info("Customer "+customer.getUsername() +" validated number successfully");
             return true;
         } else {
             return false;
         }
     }
-    public Boolean registerCustomer(AuthenticationRequest request)throws IOException, InterruptedException{
-        Long phoneNumber = Long.parseLong(request.getUsername());
-        Customer customer = customerRepository.findByPhoneNumber(phoneNumber)
-                .orElseThrow(() -> new IllegalArgumentException("Customer not found"));
-
-        if(!customer.getIsPhoneNumberVerified()) {
-            twilioService.sendToken(request.getUsername());
-            throw new IllegalArgumentException("Phone number not verified");
-        } else {
-            return true;
+    public RegistrationResponse registerCustomer(CustomerPhoneNumberRequest request)  throws IOException, InterruptedException {
+        RegistrationResponse response = new RegistrationResponse();
+        if(!NumberUtils.isParsable(request.getPhoneNumber())){
+            response.setStatus(RegistrationStatus.INVALID_PHONE_NUMBER);
+            return response;
         }
+        Optional<Customer> customerOpt = customerRepository.findByPhoneNumber(Long.parseLong(request.getPhoneNumber()));
+        if(customerOpt.isPresent()){
+            Customer customer = customerOpt.get();
+            if(customer.getPassword() != null){
+                response.setStatus(RegistrationStatus.ALREADY_REGISTERED);
+            } else {
+                if(!customer.getIsPhoneNumberVerified()) {
+                    twilioService.sendToken(request.getPhoneNumber());
+                    response.setStatus(RegistrationStatus.VERIFICATION_SENT);
+                } else {
+                    response.setStatus(RegistrationStatus.PHONE_NUMBER_ALREADY_VERIFIED);
+                }
+            }
+        } else {
+            response.setStatus(RegistrationStatus.CUSTOMER_NOT_FOUND);
+        }
+        return response;
     }
-
 }
