@@ -33,7 +33,7 @@ public class ServiceAppApplication {
 	public GroupedOpenApi publicApi() {
 		return GroupedOpenApi.builder()
 				.group("public")
-				.pathsToMatch("/customer/**", "/services/**","/auth/**","/device/**")
+				.pathsToMatch("/customer/**", "/services/**","/auth/**","/device/**","/admin/**")
 				.build();
 	}
 

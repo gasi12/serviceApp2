@@ -7,19 +7,20 @@ import com.example.serviceApp.customer.CustomerRepository;
 import com.example.serviceApp.security.User.User;
 import com.example.serviceApp.security.User.UserRepository;
 import com.example.serviceApp.security.auth.Dto.*;
+import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.MediaType;
+import org.modelmapper.ModelMapper;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.web.bind.annotation.*;
 
 import java.io.IOException;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
+@ControllerAdvice("Zadzialo sie tu duzo wiec opisalem co sie zadzialo")
 @RequestMapping( "/auth")
 @Slf4j
 @RestController
@@ -30,14 +31,10 @@ public class AuthController {
     private final AuthService authService;
     private final UserRepository userRepository;
     private final CustomerRepository customerRepository;
-
-    @GetMapping("/getusers")
-    public List<User> getUsers(){
-       return userRepository.findAll();
-
-    }
+    private final ModelMapper modelMapper;
+    @Operation(summary = "dziala dopiero jak admin zaprosi cie poprzed /admin/invite")
     @PostMapping("/register/user")
-    public AuthenticationResponse register(@RequestBody CustomerRegisterRequest request){
+    public AuthenticationResponse register(@RequestBody UserRegisterRequest request){
         AuthenticationResponse response = authService.register(request);
        return response;
     }
@@ -61,41 +58,37 @@ public class AuthController {
         AuthenticationResponse response = authService.authenticate(request,finder);
         return response;
     }
-//@PostMapping("/authenticate/user")
-//public ResponseEntity authenticate(@RequestBody AuthenticationRequest request){
-//    AuthenticationResponse response = authService.authenticateUser(request);
-//    return ResponseEntity.ok(response);
-//}
 
-//    @PostMapping("/authenticate/customer")
-//    public ResponseEntity authenticateCustomer(@RequestBody CustomerAuthenticationRequest request){
-//        log.info("przed resoponse");
-//        AuthenticationResponse response = authService.authenticateCustomer(request);
-//        log.info("Logged user:" +SecurityContextHolder.getContext().getAuthentication().getName());
-//        if (response == null) {
-//            return ResponseEntity.badRequest().body("Password expired"); //todo na razie zadrutowane tak zeby dostac odpowiedz zamiast 403
-//        }
-//        log.info("response:\n");
-//        return ResponseEntity.ok(response);
-//    }
     @PostMapping("/password/user")
-    public User changeUserPassword(@RequestBody PasswordChangeRequest request){
+    public ResponseEntity changeUserPassword(@RequestBody PasswordChangeRequest request){
 
-        return authService.changeUserPassword(request);
+        if(authService.changeUserPassword(request)){
+            return ResponseEntity.ok().build();
+        }
+        else {
+            return ResponseEntity.badRequest().build();
+        }
     }
     @PostMapping("/password/customer")
-    public Customer changeCustomerPassword(@RequestBody PasswordChangeRequest request){
+    public ResponseEntity changeCustomerPassword(@RequestBody PasswordChangeRequest request){
 
-        return authService.changeCustomerPassword(request);
+        if(authService.changeCustomerPassword(request)){
+            return ResponseEntity.ok().build();
+        }
+        else {
+            return ResponseEntity.badRequest().build();
+        }
     }
     @PostMapping("/refresh")
     public AuthenticationResponse refreshAuthentication(@RequestBody RefreshTokenRequest request){
         return authService.refreshAuthentication(request);
     }
+    @Operation(summary = "1. Mozesz wyslac sobie smsa z autoryzacja dopiero jak twoj numer pojawi sie w bazie czyli poprzez POST /customer")
     @PostMapping("/register/customer")
     public RegistrationResponse registerCustomer(@RequestBody CustomerPhoneNumberRequest request) throws IOException, InterruptedException {
        return authService.registerCustomer(request);
     }
+    @Operation(summary = "2. Tutaj odsylasz swoj number jako username i kod z smsa jako password, nazwy mozna zmienic bo z dupy są")
     @PostMapping("/register/customer/verify")
     public ResponseEntity<Map<String, String>> verifyCustomerPhoneNumber(@RequestBody AuthenticationRequest request) throws IOException, InterruptedException {
         Map<String, String> response = new HashMap<>();
@@ -106,5 +99,10 @@ public class AuthController {
             response.put("message", "Unable to verify");
             return ResponseEntity.badRequest().body(response);
         }
+    }
+@Operation(summary = "3. Po weryfikacji poprzez /register/customer/verify dopiero podajesz swoje info i zostajesz zalogowany, to jest standardowa rejestracja, ale poprzedzona weryfikacja w dwoch poprzednich kroach")
+    @PostMapping("/register/customer/details")
+    public AuthenticationResponse registerCustomerDetails(@RequestBody CustomerRegisterRequest request){
+        return authService.verifiedCustomerRegister(request);
     }
 }

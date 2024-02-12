@@ -2,14 +2,12 @@ package com.example.serviceApp.device;
 
 import com.example.serviceApp.customer.Customer;
 import com.example.serviceApp.customer.CustomerRepository;
-import com.example.serviceApp.customer.Dto.devicedto.CustomerInfoDto;
 import com.example.serviceApp.device.dto.DeviceDto;
 import com.example.serviceApp.device.dto.DeviceDtoWithServices;
 import com.example.serviceApp.security.User.User;
 import com.example.serviceApp.security.User.UserRepository;
 import com.example.serviceApp.serviceRequest.ServiceRequest;
 import com.example.serviceApp.serviceRequest.status.StatusHistory;
-import jakarta.persistence.criteria.CriteriaBuilder;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;

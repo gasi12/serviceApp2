@@ -10,5 +10,6 @@ import lombok.RequiredArgsConstructor;
 public enum Role {
 
     USER,
-    CUSTOMER, ADMIN
+    CUSTOMER,
+    ADMIN
 }

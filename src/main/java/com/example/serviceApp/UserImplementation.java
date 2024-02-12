@@ -3,6 +3,7 @@ package com.example.serviceApp;
 import com.example.serviceApp.security.User.Role;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -26,6 +27,7 @@ public abstract class UserImplementation implements UserDetails {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     private String firstName;
+
     private String lastName;
     private String password;
     @Enumerated(EnumType.STRING)
@@ -54,7 +56,7 @@ public abstract class UserImplementation implements UserDetails {
     @JsonIgnore
     public Collection<? extends GrantedAuthority> getAuthorities() {
         if(role != null) {
-            return List.of(new SimpleGrantedAuthority(role.name()));
+            return List.of(new SimpleGrantedAuthority("ROLE_"+role.name()));
         } else {
             return List.of();
         }

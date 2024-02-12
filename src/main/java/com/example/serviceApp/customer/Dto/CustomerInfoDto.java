@@ -1,4 +1,4 @@
-package com.example.serviceApp.customer.Dto.devicedto;
+package com.example.serviceApp.customer.Dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;

@@ -53,7 +53,7 @@ private final UserDetailsServiceImplementation userDetailsServiceImplementation;
                admin.setEmail(email);
                admin.setRole(role);
                admin.setPassword(passwordEncoder.encode(password));
-               admin.setPasswordChangeRequired(true);
+               admin.setPasswordChangeRequired(false);
                admin.setIsPhoneNumberVerified(true);
 
 

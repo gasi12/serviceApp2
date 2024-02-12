@@ -1,16 +1,15 @@
 package com.example.serviceApp.customer;
 
-import com.example.serviceApp.chat.ChatTicket;
-import com.example.serviceApp.chat.TicketService;
-import com.example.serviceApp.customer.Dto.devicedto.*;
+import com.example.serviceApp.customer.Dto.CustomerAndDevicesDto;
+import com.example.serviceApp.customer.Dto.CustomerCreationDto2;
+import com.example.serviceApp.customer.Dto.CustomerInfoDto;
+
 import com.example.serviceApp.serviceRequest.ServiceRequest;
 import com.example.serviceApp.serviceRequest.ServiceRequestService;
-import com.google.common.cache.Cache;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.modelmapper.ModelMapper;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -38,7 +37,7 @@ public class CustomerController {
 //
 //                customerService.sendEmail();
 //    }
-    @Operation(summary = "response jest zły, ale dodaje dobrze, olać na razie")
+
     @PostMapping("/customer")//ok now
     public CustomerCreationDto2 createCustomerDumb(@RequestBody  @Valid CustomerCreationDto2 customer) {
         return customerService.createCustomer3ipol4(customer);
@@ -83,10 +82,6 @@ public class CustomerController {
     @Operation(summary = "beta, to stad zniknie")
     @GetMapping("/customer/customer-service-requests")
     public ResponseEntity<List<ServiceRequest>> getServiceRequestsForCustomer() {
-        // Extract phone number from JWT
-
-
-        // Delegate the business logic to the service layer
         List<ServiceRequest> serviceRequests = customerService.getServiceRequestsForCustomer();
 
         return ResponseEntity.ok(serviceRequests);

@@ -1,5 +1,6 @@
 package com.example.serviceApp.security.auth.Dto;
 
+import com.example.serviceApp.security.User.Role;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -15,5 +16,6 @@ public class AuthenticationResponse {
     private String username;
     private String firstName;
     private String lastName;
+    private Role role;
 
 }

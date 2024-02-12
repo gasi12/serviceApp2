@@ -64,8 +64,8 @@ public class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public ErrorMessage handleBadStatusException(BadStatusException e) {
         ErrorMessage errorMessage = new ErrorMessage();
-        errorMessage.setStatus(HttpStatus.NOT_FOUND.value());
-        errorMessage.setError("Wrong status");
+        errorMessage.setStatus(HttpStatus.BAD_REQUEST.value());
+        errorMessage.setError("Bad request");
         errorMessage.setMessage(e.getMessage());
         return errorMessage;
     }

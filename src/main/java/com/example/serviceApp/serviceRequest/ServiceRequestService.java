@@ -17,6 +17,7 @@ import com.itextpdf.text.Image;
 import com.itextpdf.text.pdf.*;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.java.Log;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.cache.annotation.CacheEvict;
@@ -24,6 +25,7 @@ import org.springframework.cache.annotation.CachePut;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -32,8 +34,10 @@ import java.awt.*;
 import java.io.IOException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -52,16 +56,18 @@ public class ServiceRequestService {
 
     @Cacheable(value = "services")
     public ServiceRequestDtoAll findByIdWithAllDetails(Long id){
-        Object securityContextObject = SecurityContextHolder.getContext().getAuthentication();
 
+
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
 
         ServiceRequest s = serviceRequestRepository.findWithDetailsById(id).orElseThrow(()-> new IllegalArgumentException("service not found"));
-        if (securityContextObject instanceof Customer) {
+
+        if (auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_CUSTOMER"))) {
             Long customerPhoneNumber = Long.parseLong(SecurityContextHolder.getContext().getAuthentication().getName());
             Customer customer = customerRepository.getCustomerByPhoneNumber(customerPhoneNumber)
                     .orElseThrow(() -> new IllegalArgumentException("Customer not found"));
 
-            // Correct the comparison using the equals() method
+
             if (!customer.equals(s.getDevice().getCustomer())) {
                 throw new IllegalArgumentException("This service doesn't belong to you!");
             }
@@ -209,14 +215,14 @@ public class ServiceRequestService {
         Font whiteFont = new Font(Font.FontFamily.HELVETICA, 14, Font.BOLD);
         whiteFont.setColor(BaseColor.WHITE);
         Font bigFont = new Font(Font.FontFamily.HELVETICA, 24, Font.BOLD);
-        Paragraph header = new Paragraph("Report Title", bigFont);
+        Paragraph header = new Paragraph("Service", bigFont);
         header.setAlignment(Element.ALIGN_CENTER);
         document.add(header);
         header.setSpacingAfter(20);
 
         PdfPTable table = new PdfPTable(2); // 2 columns
         table.setWidthPercentage(90);
-        PdfPCell fullWidthCell = new PdfPCell(new Phrase("Full Width Row", whiteFont));
+        PdfPCell fullWidthCell = new PdfPCell(new Phrase("Service", whiteFont));
         fullWidthCell.setColspan(2);
         fullWidthCell.setPadding(5f);
         fullWidthCell.setHorizontalAlignment(Element.ALIGN_CENTER);
@@ -241,14 +247,20 @@ public class ServiceRequestService {
         cell1.addElement(customerPhone);
 
         Paragraph serviceRow = new Paragraph();
-        serviceRow.add(new Chunk("Service: ", font));
+        serviceRow.add(new Chunk("Description: ", font));
         serviceRow.add(service.getDescription());
         serviceRow.setSpacingAfter(10);
         cell1.addElement(serviceRow);
 
+        Paragraph dateRow = new Paragraph();
+        dateRow.add(new Chunk("Start date: ", font));
+        dateRow.add(formatDateToReadableLocaleToString(service.getStartDate()));
+        dateRow.setSpacingAfter(10);
+        cell1.addElement(dateRow);
+
         Paragraph row = new Paragraph();
         row.add(new Chunk("Device: ", font));
-        row.add(service.getDevice().getDeviceType()+" "+service.getDevice().getDeviceName());
+        row.add(service.getDevice().getDeviceName());
         row.setSpacingAfter(10);
         cell1.addElement(row);
 
@@ -268,6 +280,19 @@ public class ServiceRequestService {
         response.setHeader("Content-Disposition", "attachment; filename=report.pdf");
     }
 
+    public List<ServiceRequestSummaryDto> getServiceRequestsForCustomer(int page, int size) {
+        Pageable pageable = PageRequest.of(page,size);
+        Long phoneNumber = Long.parseLong(SecurityContextHolder.getContext().getAuthentication().getName());
+        Customer customer = customerRepository.getCustomerByPhoneNumber(phoneNumber).orElseThrow(()->new IllegalArgumentException());
+
+        List<ServiceRequest> list = customer.getDevices().stream()
+                .flatMap(device -> device.getServiceRequestList().stream())
+                .collect(Collectors.toList());
+        int start = page*size;
+        int end = Math.min(list.size(), page*size+size);
+
+        return mapToServiceRequestSummaryDtos(list.subList(start, end));
+    }
 
 
 //
@@ -290,4 +315,9 @@ public class ServiceRequestService {
 //        }
 //        return statusCounts;
 //    }
+public String formatDateToReadableLocaleToString(LocalDateTime date) {
+    Locale locale = Locale.getDefault();
+    DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm", locale);
+    return (date != null) ? date.format(formatter) : LocalDateTime.now().toString();
+}
 }

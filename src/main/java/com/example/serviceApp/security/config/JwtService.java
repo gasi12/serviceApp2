@@ -1,5 +1,6 @@
 package com.example.serviceApp.security.config;
 
+import com.example.serviceApp.UserDetailsServiceImplementation;
 import com.example.serviceApp.customer.CustomerUserDetailsService;
 import com.example.serviceApp.security.User.CustomUserDetailsService;
 import io.jsonwebtoken.Claims;
@@ -10,6 +11,7 @@ import io.jsonwebtoken.io.Encoders;
 import io.jsonwebtoken.security.Keys;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 
@@ -19,12 +21,13 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Function;
-
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class JwtService {
     private final CustomUserDetailsService userDetailsService;
     private final CustomerUserDetailsService customerUserDetailsService;
+    private final UserDetailsServiceImplementation service;
 
     private static String SECRET_KEY;
 
@@ -59,9 +62,9 @@ public class JwtService {
         claims.put("isRefreshToken", true);
         return generateToken(claims, userDetails, 1000*60*60*24L);
     }
-    public String generateToken(UserDetails userDetails, String userType){
+    public String generateToken(UserDetails userDetails){
         Map<String, Object> extraClaims = new HashMap<>();
-        extraClaims.put("userType", userType);
+//        extraClaims.put("userType", userType);
         return generateToken(extraClaims, userDetails, (1000*60*60*1L)); //100000*60L hoursL
     }
 //    public String generateToken(UserDetails userDetails){
@@ -88,6 +91,7 @@ public class JwtService {
     }
     public boolean isTokenValid(String token, UserDetails userDetails){
         final String username = extractUsername(token);
+        log.info("istokenvalid "+ username.equals(userDetails.getUsername()) + !isTokenExpired(token));
         return (username.equals(userDetails.getUsername()) && !isTokenExpired(token));
     }
 
@@ -110,11 +114,12 @@ public class JwtService {
         final String userType = extractUserType(token);
 
         UserDetails userDetails;
-        if ("customer".equals(userType)) {
-            userDetails = customerUserDetailsService.loadUserByUsername(username);
-        } else {
-            userDetails = userDetailsService.loadUserByUsername(username);
-        }
+        userDetails = service.loadUserByUsername(username);
+//        if ("customer".equals(userType)) {
+//            userDetails = customerUserDetailsService.loadUserByUsername(username);
+//        } else {
+//            userDetails = userDetailsService.loadUserByUsername(username);
+//        }
 
         return userDetails;
     }

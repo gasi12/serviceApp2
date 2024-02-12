@@ -1,5 +1,6 @@
 package com.example.serviceApp.security.config;
 
+import com.example.serviceApp.security.User.Role;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -27,8 +28,9 @@ public class SecurityConfig {
 
         http
                 .cors().and()
-
                 .authorizeHttpRequests()
+                .requestMatchers("/admin/**")
+                .hasRole("ADMIN")
                 .requestMatchers("/auth/**")
                 .permitAll()
                 .requestMatchers("/generateticket")
@@ -43,8 +45,9 @@ public class SecurityConfig {
                 .permitAll()
                 .requestMatchers("/customer/users/getall")
                 .permitAll()
+
                 .anyRequest()
-//                .permitAll()
+               //.permitAll()
                 .authenticated()//todo to wylacza jwt
                 .and()
                 .sessionManagement()

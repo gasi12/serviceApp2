@@ -12,6 +12,7 @@ import com.itextpdf.text.pdf.BarcodeQRCode;
 import com.itextpdf.text.pdf.PdfPCell;
 import com.itextpdf.text.pdf.PdfPTable;
 import com.itextpdf.text.pdf.PdfWriter;
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
@@ -23,6 +24,7 @@ import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.CachePut;
 
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.io.IOException;
@@ -63,7 +65,7 @@ public class ServiceRequestController {
     public ServiceRequestAddDto addServiceToDevice(@PathVariable Long deviceId,@RequestBody ServiceRequestAddDto requestAddDto){
         return serviceRequestService.addServiceToDevice(deviceId,requestAddDto);
     }
-
+    @Operation(summary = "Stad bierzesz service request po id rowniez dla customera, jesli spobujesz pobrac dane kogos innego dostaniesz forbidden")
     @GetMapping("/service/{id}")//ok
 
     public ServiceRequestDtoAll findById(@PathVariable Long id) {
@@ -106,7 +108,13 @@ public class ServiceRequestController {
     public ServiceRequestAddDto editServiceRequest(@PathVariable Long id,@Valid @RequestBody ServiceRequestAddDto requestAddDto){
         return serviceRequestService.editServiceRequest(id,requestAddDto);
     }
+@Operation(summary = "Stad bierzesz service requesty jak jestes zalogowany jako customer, ta sama struktura obiektu co dla usera zeby sie nie narobic")
+    @GetMapping("/service/customer")
+    public List<ServiceRequestSummaryDto> getServiceRequestsForCustomer(@RequestParam(defaultValue = "0") Integer page, @RequestParam(defaultValue = "10")Integer size) {
+        List<ServiceRequestSummaryDto> serviceRequests = serviceRequestService.getServiceRequestsForCustomer(page,size);
 
+        return serviceRequests;
+    }
 //
 //    @PutMapping("/service/addtouser/{id}")//ok
 //    public ServiceRequestDto addServiceToUser(@PathVariable Long id, @RequestBody ServiceRequestWithUserNameDto requestDto) {

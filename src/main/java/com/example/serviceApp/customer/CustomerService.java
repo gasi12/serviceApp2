@@ -1,11 +1,13 @@
 package com.example.serviceApp.customer;
 
 import com.example.serviceApp.EmailServiceImpl;
-import com.example.serviceApp.customer.Dto.devicedto.*;
+import com.example.serviceApp.customer.Dto.CustomerAndDevicesDto;
+import com.example.serviceApp.customer.Dto.CustomerCreationDto2;
+import com.example.serviceApp.customer.Dto.CustomerInfoDto;
+
 import com.example.serviceApp.device.Device;
 import com.example.serviceApp.device.DeviceRepository;
 import com.example.serviceApp.device.dto.DeviceDto;
-import com.example.serviceApp.device.dto.DeviceDtoWithServices;
 import com.example.serviceApp.security.User.User;
 import com.example.serviceApp.security.User.UserRepository;
 import com.example.serviceApp.serviceRequest.ServiceRequest;
@@ -17,10 +19,8 @@ import org.modelmapper.ModelMapper;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -120,7 +120,7 @@ import java.util.stream.Collectors;
         return modelMapper.map(customerRepository.save(customer), CustomerInfoDto.class);
     }
 
-
+    @CacheEvict(value = "services", allEntries = true)
     @Transactional
     public boolean deleteCustomerById(Long id) {
         if (customerRepository.existsById(id)) {
@@ -201,8 +201,6 @@ import java.util.stream.Collectors;
             } else {
                 addDeviceWithoutServiceRequest(handledCustomer,existingDevice);
             }
-
-
     }
 
     private void handleServiceRequest(CustomerCreationDto2 customerDto, Customer handledCustomer, Device existingDevice) {

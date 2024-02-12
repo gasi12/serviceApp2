@@ -6,6 +6,8 @@ import com.example.serviceApp.security.User.User;
 import com.example.serviceApp.serviceRequest.status.StatusHistory;
 import com.fasterxml.jackson.annotation.*;
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -42,7 +44,7 @@ public class ServiceRequest {
 
 
 
-
+    @NotNull
     @Column(columnDefinition = "text") //postgres
     private String description;
 
@@ -53,10 +55,10 @@ public class ServiceRequest {
     @CreationTimestamp
     //@Temporal(TemporalType.DATE)
     private LocalDateTime startDate;
-
+    @NotNull
     private Long price;
 
-    private String deviceName;
+//    private String deviceName;
 
 
     @ManyToOne

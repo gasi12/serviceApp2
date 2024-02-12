@@ -1,7 +1,7 @@
-package com.example.serviceApp.customer.Dto.devicedto;
+package com.example.serviceApp.customer.Dto;
 
-import com.example.serviceApp.customer.Customer;
 import com.example.serviceApp.device.Device;
+import com.example.serviceApp.device.dto.DeviceDto;
 import com.example.serviceApp.device.dto.DeviceDtoWithServices;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -14,17 +14,14 @@ import lombok.NoArgsConstructor;
 
 import java.io.Serializable;
 
-/**
- * DTO for {@link Customer}
- */
 @Data
 @AllArgsConstructor
 @Builder
 @NoArgsConstructor
 @JsonIgnoreProperties(ignoreUnknown = true)
-public class CustomerCreationDto2 implements Serializable {
+public class CustomerCreationDtoResponse implements Serializable {
     private CustomerCreationDto customer;
-    private DeviceCreationDto device;
+    private DeviceDto device;
     private ServiceRequestCreationDto serviceRequest;
 
     @Data
@@ -33,7 +30,7 @@ public class CustomerCreationDto2 implements Serializable {
     @NoArgsConstructor
     @JsonIgnoreProperties(ignoreUnknown = true)
     public static class CustomerCreationDto implements Serializable{
-        @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+
         private Long id;
         @NotNull(message = "First name is required.")
         private String firstName;
@@ -49,26 +46,11 @@ public class CustomerCreationDto2 implements Serializable {
     @Builder
     @JsonIgnoreProperties(ignoreUnknown = true)
     public static class ServiceRequestCreationDto implements Serializable {
-        @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+
         private Long id;
         @NotBlank(message = "Description is required.")
         private String description;
         @NotNull(message = "Price is required.")
         private Long price;
-    }
-    @Data
-    @AllArgsConstructor
-    @Builder
-    @NoArgsConstructor
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    public static class DeviceCreationDto implements Serializable {
-        @JsonProperty(access = JsonProperty.Access.READ_ONLY)
-        private Long id;
-        @NotNull
-        private String deviceName;
-        @NotNull
-        private String deviceSerialNumber;
-        @NotNull
-        private Device.deviceType deviceType;
     }
 }
